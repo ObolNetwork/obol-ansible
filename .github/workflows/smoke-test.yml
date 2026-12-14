@@ -55,10 +55,10 @@ jobs:
     name: "${{ matrix.cl }}-${{ matrix.el }} (vc: ${{ matrix.vc }})"
 
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+      - uses: actions/checkout@v6.0.2
 
       - name: Install Ansible
-        run: pip install "ansible-core>=2.16,<2.18" "docker>=7,<8"
+        run: 'pip install --only-binary :all: "ansible-core==2.18.20" "docker==7.2.0"'
 
       - name: Install Ansible collections
         run: ansible-galaxy install -r requirements.yml
@@ -185,22 +185,24 @@ jobs:
 
       - name: "Health checks (via Docker network)"
         run: |
+          # No URL scheme: curl defaults to HTTP. These containers share the dvnode
+          # Docker network with the runner and serve no TLS.
           CURL="docker run --rm --network dvnode curlimages/curl -sf"
 
           echo "=== EL JSON-RPC ==="
           $CURL -X POST -H "Content-Type: application/json" \
             -d '{"jsonrpc":"2.0","method":"web3_clientVersion","params":[],"id":1}' \
-            http://${{ matrix.el }}:8545 && echo " EL: OK" || echo "::warning::EL RPC not responding"
+            ${{ matrix.el }}:8545 && echo " EL: OK" || echo "::warning::EL RPC not responding"
 
           echo "=== Charon ==="
-          $CURL http://charon-0:3620/livez && echo " Charon livez: OK" || echo "::notice::Charon livez not ready (expected — BN not synced)"
-          $CURL http://charon-0:3600/eth/v1/node/version && echo " Charon API: OK" || echo "::notice::Charon API not ready (expected — BN not synced)"
+          $CURL charon-0:3620/livez && echo " Charon livez: OK" || echo "::notice::Charon livez not ready (expected — BN not synced)"
+          $CURL charon-0:3600/eth/v1/node/version && echo " Charon API: OK" || echo "::notice::Charon API not ready (expected — BN not synced)"
 
           echo "=== MEV-boost ==="
-          $CURL http://mev-boost:18550/eth/v1/builder/status && echo " MEV-boost: OK" || echo "::warning::MEV-boost not responding"
+          $CURL mev-boost:18550/eth/v1/builder/status && echo " MEV-boost: OK" || echo "::warning::MEV-boost not responding"
 
           echo "=== Prometheus ==="
-          $CURL http://prometheus:9090/-/healthy && echo " Prometheus: OK" || echo "::warning::Prometheus not healthy"
+          $CURL prometheus:9090/-/healthy && echo " Prometheus: OK" || echo "::warning::Prometheus not healthy"
 
           echo "=== Alloy ==="
           docker ps --filter name=alloy --filter status=running --format '{{.Names}}' | grep -q alloy && echo " Alloy: OK" || echo "::warning::Alloy not running"
@@ -280,11 +282,11 @@ jobs:
           echo "| Component | Status |"
           echo "|-----------|--------|"
           CURL="docker run --rm --network dvnode curlimages/curl -sf -o /dev/null -w %{http_code}"
-          EL=$($CURL -X POST -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","method":"web3_clientVersion","params":[],"id":1}' http://${{ matrix.el }}:8545 2>/dev/null || echo "FAIL")
-          CHARON=$($CURL http://charon-0:3620/livez 2>/dev/null || echo "FAIL")
-          API=$($CURL http://charon-0:3600/eth/v1/node/version 2>/dev/null || echo "FAIL")
-          MEV=$($CURL http://mev-boost:18550/eth/v1/builder/status 2>/dev/null || echo "FAIL")
-          PROM=$($CURL http://prometheus:9090/-/healthy 2>/dev/null || echo "FAIL")
+          EL=$($CURL -X POST -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","method":"web3_clientVersion","params":[],"id":1}' ${{ matrix.el }}:8545 2>/dev/null || echo "FAIL")
+          CHARON=$($CURL charon-0:3620/livez 2>/dev/null || echo "FAIL")
+          API=$($CURL charon-0:3600/eth/v1/node/version 2>/dev/null || echo "FAIL")
+          MEV=$($CURL mev-boost:18550/eth/v1/builder/status 2>/dev/null || echo "FAIL")
+          PROM=$($CURL prometheus:9090/-/healthy 2>/dev/null || echo "FAIL")
           ALLOY=$(docker ps --filter name=alloy --filter status=running --format '{{.Names}}' | grep -q alloy && echo "UP" || echo "FAIL")
           echo "| EL (${{ matrix.el }}) | $EL |"
           echo "| Charon livez | $CHARON |"
