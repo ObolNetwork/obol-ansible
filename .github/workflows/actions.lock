@@ -4,7 +4,7 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/add-issue-to-project.yaml':
-        - 'actions/add-to-project@v1.0.2'
+        - 'actions/add-to-project@v2.0.1'
     '.github/workflows/label-issue.yaml':
         - 'actions/github-script@v9.0.0'
     '.github/workflows/pre-commit.yaml':
@@ -16,9 +16,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
-    'actions/add-to-project@v1.0.2':
-        ref: 'v1.0.2'
-        commit: 'sha1-244f685bbc3b7adfa8466e08b698b5577571133e'
+    'actions/add-to-project@v2.0.1':
+        ref: 'v2.0.1'
+        commit: 'sha1-f2c1f1fa649a891be84948ea89b5dfba1526ef05'
         owner_id: 44036562
         repo_id: 454132203
     'actions/checkout@v6.0.2':
